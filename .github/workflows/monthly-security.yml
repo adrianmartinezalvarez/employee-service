@@ -2,18 +2,20 @@ name: Monthly security review
 
 on:
   schedule:
-    - cron: '37 8 2 * *'
+    - cron: '24 3 2 * *'
   workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: monthly-security
+  group: monthly-security-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   review:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -100,3 +102,19 @@ jobs:
           echo >> "$GITHUB_STEP_SUMMARY"
           echo 'Raw results stay on this runner and are deleted on exit. Reproduce flagged checks privately at this commit. Docker images are not built or scanned by this filesystem check.' >> "$GITHUB_STEP_SUMMARY"
           exit "$failed"
+
+  dependency-test:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "8"
+      - run: mvn --batch-mode --no-transfer-progress verify
