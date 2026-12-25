@@ -45,3 +45,9 @@ Both fields are required, single-line text of at most 100 UTF-16 code units befo
 Run `mvn test` to check [normalization and limits](src/test/java/com/employee/CreateEmployeeTest.java) and the [HTTP and database contract](src/test/java/com/employee/EmployeeDataServiceApplicationTests.java). The integration tests run in transactions that roll back after each case. Run `mvn verify` for the executable jar and PMD checks across application and test code.
 
 [GitHub Actions](.github/workflows/monthly-security.yml) checks pull requests and pushes to `master` with actionlint and Maven on Java 21. The monthly workflow also scans history, source and dependencies. The application uses the Spring Boot 4.2.1 platform and Jakarta APIs. To troubleshoot a compiler mismatch, compare `mvn -v` and `java -version`.
+
+## Check the packaged libraries
+
+After a clean build, run `bash scripts/check-runtime.sh target` with Trivy 0.77.0 and jq installed. The [script](scripts/check-runtime.sh) copies one executable JAR to a temporary directory and checks its nested Spring Boot libraries. It fails on an incomplete scan, missing package evidence or any fixable high or critical finding. If several versions are present, clean the output and build again.
+
+CI verifies the scanner download against its SHA-256 digest and runs the same check after the tests. Only counts are printed. A successful run covers recognized packages in the executable at scan time. Test tools and build plugins are outside this artifact check.
